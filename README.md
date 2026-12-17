@@ -106,3 +106,18 @@ Saranathan College of Engineering
 **Project Purpose**
 
 Developed to demonstrate practical applications of Agentic AI, workflow automation, real-time API integration and human-in-the-loop decision-making.
+
+
+## Project Screenshots
+
+### 1. Complete n8n Workflow
+
+![Workflow](screenshots/workflow.png)
+
+### 2. Live Weather API Integration
+
+![Live Weather](screenshots/live-weather.png)
+
+### 3. Weather Safety Rejection
+
+![Weather Rejection](screenshots/weather-rejection.png)
