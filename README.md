@@ -64,7 +64,7 @@ The system successfully retrieved live weather information for Tiruchirappalli.
 The weather guardrail prevented further delivery planning because the reported weather condition was unsuitable.
 
 Installation and Setup
-1. Download the workflow.json file.
+1. Download the DroneDelivery_GitHub.json file.
 2. Import the workflow into n8n.
 3. Configure Google Gemini credentials.
 4. Configure WeatherAPI credentials.
@@ -89,5 +89,6 @@ Developer
 Darshan R
 Computer Science and Business Systems
 Saranathan College of Engineering
-⭐ Project Purpose
+
+Project Purpose
 Developed to demonstrate practical applications of Agentic AI, workflow automation, real-time API integration and human-in-the-loop decision-making.
