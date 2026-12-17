@@ -1,0 +1,8 @@
+{
+  "customer_name": "Demo Customer",
+  "village": "Village A",
+  "medicine": "Paracetamol",
+  "distance_km": 12,
+  "weight_kg": 0.5,
+  "priority": "High"
+}
