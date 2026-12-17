@@ -1,0 +1,826 @@
+{
+  "name": "DroneDelivery",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "medicine-delivery",
+        "options": {}
+      },
+      "id": "f541b491-855f-4623-a715-e32a6f39adb9",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -384,
+        16
+      ],
+      "webhookId": "9fa5f43d-2b5d-4b36-8f3c-1a4c50fbdc19"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n  body: $('Webhook').first().json.body,\n\n  weather: {\n    location: $json.location.name,\n    condition: $json.current.condition.text,\n    temperature_c: $json.current.temp_c,\n    wind_speed_kmh: $json.current.wind_kph,\n    wind_gust_kmh: $json.current.gust_kph,\n    rainfall_mm: $json.current.precip_mm,\n    visibility_km: $json.current.vis_km,\n    suitable_for_flight: true\n  },\n\n  drones: [\n    {\n      drone_id: \"Drone 01\",\n      battery: 25,\n      range_km: 15,\n      capacity_kg: 1,\n      available: true\n    },\n    {\n      drone_id: \"Drone 02\",\n      battery: 95,\n      range_km: 40,\n      capacity_kg: 3,\n      available: true\n    },\n    {\n      drone_id: \"Drone 03\",\n      battery: 70,\n      range_km: 30,\n      capacity_kg: 2,\n      available: false\n    }\n  ]\n}) }}",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "8b18c1cc-7f05-4799-a18d-bed283926b8d",
+      "name": "Drone and Weather Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        384,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "3c8d1367-598f-4563-9e11-3a04071a0450",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=\t{{ $('Webhook').first().json.body.village }}",
+        "contextWindowLength": 10
+      },
+      "id": "3ee007e7-3400-40f4-9a16-8e9c1570729c",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        752,
+        16
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "858bcdbe-1b2c-4073-a312-ff3e02cf5b30",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        896,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "2a00ff61-f292-4352-b08a-61393a8c2cc1",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output;\n\ntry {\n  const cleaned = raw\n    .replace(/```json/g, \"\")\n    .replace(/```/g, \"\")\n    .trim();\n\n  const result = JSON.parse(cleaned);\n\n  return [{\n    json: {\n      ...result,\n      safe: result.safe === true\n    }\n  }];\n} catch (error) {\n  return [{\n    json: {\n      safe: false,\n      feedback: \"Invalid AI response\",\n      risk_level: \"High\"\n    }\n  }];\n}"
+      },
+      "id": "fa2a33d3-6d05-49ba-b59a-6dcf9992dc1e",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "message": "=DRONE DELIVERY APPROVAL REQUIRED\n\nVillage: {{ $('Webhook').first().json.body.village }}\n\nSelected drone:\n{{ $json.selected_drone }}\n\nRisk level:\n{{ $json.risk_level }}\n\nSafety report:\n{{ $json.feedback }}\n\nDo you approve this delivery?",
+        "options": {}
+      },
+      "id": "cc6d8b4e-cfa8-478d-9e24-f6a1de3e7d69",
+      "name": "Send message and wait for response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2288,
+        -208
+      ],
+      "webhookId": "97d4d65d-cdcc-4da9-a25b-b176464aab50"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "f8d51c38-0648-4d05-a1aa-cc68eb3e0cac",
+      "name": "Google Gemini Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a drone delivery safety inspector.\n\nProposed delivery plan:\n{{ $json.output }}\n\nOriginal request and drone data:\n{{ JSON.stringify($('Drone and Weather Data').first().json) }}\n\nIndependently verify:\n1. Drone availability\n2. Battery of at least 50%\n3. Round-trip distance with 20% range reserve\n4. Payload capacity\n5. Wind speed no greater than 20 km/h\n\nReject the plan if any condition fails.\nDo not approve missing or uncertain information.\n\nReturn only valid JSON in this format:\n\n{\n  \"safe\": true,\n  \"selected_drone\": \"Drone 02\",\n  \"risk_level\": \"High\",\n  \"feedback\": \"Reason for approval or rejection\"\n}\n\nMark high-priority deliveries as High risk\nfor human review in this demonstration.",
+        "options": {}
+      },
+      "id": "74d3f196-2f5f-4983-88c4-286c474648ec",
+      "name": "AI Agent3",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1808,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "7070ebaa-61f5-4434-8126-3179c8f1fa49",
+      "name": "Google Gemini Chat Model3",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output;\n\ntry {\n  const cleaned = raw\n    .replace(/```json/g, \"\")\n    .replace(/```/g, \"\")\n    .trim();\n\n  const result = JSON.parse(cleaned);\n\n  return [{\n    json: {\n      ...result,\n      safe: result.safe === true\n    }\n  }];\n} catch (error) {\n  return [{\n    json: {\n      safe: false,\n      feedback: \"Invalid AI response\",\n      risk_level: \"High\"\n    }\n  }];\n}"
+      },
+      "id": "07da422b-4358-426f-b35e-7e2a2208d950",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4a6676c0-b92b-427e-a32f-94efee3d4f24",
+              "leftValue": "={{ $json.safe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6819aeb0-75dd-468f-901c-7fa2f464dda6",
+      "name": "If4",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2288,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Error"
+      },
+      "id": "04db3ae1-9be6-408e-b759-bc68df9ac28f",
+      "name": "Stop and Error1",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2512,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Delivery location is not permitted."
+      },
+      "id": "5296dbe7-0d8f-49a3-8873-ddd9ac67f653",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        112,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "235044a5-0007-41c5-9f17-69af18dbf7ce",
+              "leftValue": "={{ $json.body.village }}",
+              "rightValue": "Village A",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "cb3a7882-d93c-462a-9f00-235a74115fe3",
+              "leftValue": "={{ $json.body.village }}",
+              "rightValue": "=Village B",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "cbaddcf0-36ed-471e-802f-4c286585a49c",
+      "name": "Location Guardrail",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -160,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a medicine delivery drone planning agent.\n\nDelivery request:\n{{ JSON.stringify($json.body) }}\n\nAvailable drones:\n{{ JSON.stringify($json.drones) }}\n\nWeather:\n{{ JSON.stringify($json.weather) }}\n\nUse your calculator tool to calculate the round-trip distance.\n\nSelect the best available drone based on:\n1. Battery level\n2. Round-trip distance\n3. Payload capacity\n4. Weather conditions\n5. Drone availability\n\nFor this simulation, require at least 50% battery,\nwind speed no greater than 20 km/h, and a 20%\nrange reserve.\n\nIf no drone meets the conditions, reject the plan.\n\nReturn the selected drone, reasoning, delivery\ndistance and risk level as JSON.",
+        "options": {}
+      },
+      "id": "6ab5264b-9697-4108-abf2-6da8b579a0db",
+      "name": "ReAct Planner",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a drone delivery safety inspector.\n\nProposed delivery plan:\n{{ $json.output }}\n\nOriginal request and drone data:\n{{ JSON.stringify($('Drone and Weather Data').first().json) }}\n\nIndependently verify:\n1. Drone availability\n2. Battery of at least 50%\n3. Round-trip distance with 20% range reserve\n4. Payload capacity\n5. Wind speed no greater than 20 km/h\n\nReject the plan if any condition fails.\nDo not approve missing or uncertain information.\n\nReturn only valid JSON in this format:\n\n{\n  \"safe\": true,\n  \"selected_drone\": \"Drone 02\",\n  \"risk_level\": \"High\",\n  \"feedback\": \"Reason for approval or rejection\"\n}\n\nMark high-priority deliveries as High risk\nfor human review in this demonstration.",
+        "options": {}
+      },
+      "id": "0d8ba0e3-d938-4e28-9f7a-b46c2ae85bbf",
+      "name": "Safety Critic",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1088,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4a6676c0-b92b-427e-a32f-94efee3d4f24",
+              "leftValue": "={{ $json.safe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7f2c2eda-99f6-4ade-9000-f0d1a03e608c",
+      "name": "Safety Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1664,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=The drone safety inspector rejected the plan.\n\nFeedback:\n{{ $json.feedback }}\n\nOriginal delivery and drone data:\n{{ JSON.stringify($('Drone and Weather Data').first().json) }}\n\nCorrect the delivery plan based on the feedback.\n\nDo not select an unavailable or unsafe drone.\nIf no suitable drone exists, reject the delivery.\n\nReturn the revised plan as JSON.",
+        "options": {}
+      },
+      "id": "f00f8f00-d7bf-458d-8c90-b470009d85b4",
+      "name": "Reflectiion Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1488,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a5887fc0-639e-40f2-9c87-d39aa8c3104f",
+              "leftValue": "={{ $json.risk_level }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "83ad25c6-bc1f-459f-b1ad-50d21195a990",
+      "name": "High Risk Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7afb2989-72af-490f-bbf0-ff8c36407a81",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0567f141-127c-4585-8319-efa720761687",
+      "name": "Human Approval Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2512,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"status\": \"Success\",\n  \"approval\": \"Approved\",\n  \"message\": \"Medicine delivery authorized\",\n  \"dispatch\": \"Simulated drone dispatched\"\n}",
+        "options": {}
+      },
+      "id": "947df06f-b17e-4a64-a30b-e3a73391cd82",
+      "name": "Delivery Authorised",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2752,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"status\": \"Rejected\",\n  \"approval\": \"Disapproved\",\n  \"message\": \"Manager rejected the delivery\",\n  \"dispatch\": \"Cancelled\"\n}",
+        "options": {}
+      },
+      "id": "963fa841-e905-4837-8dc8-6e2e83a98ca2",
+      "name": "Deleviery Rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2752,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.weatherapi.com/v1/current.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \n  {\n    \"Village A\": \"Tiruchirappalli, Tamil Nadu, India\",\n    \"Village B\": \"Thanjavur, Tamil Nadu, India\"\n  }[$('Webhook').first().json.body.village]\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        -96
+      ],
+      "id": "fc76bd85-da17-4b50-8e66-c7b22a2ecef3",
+      "name": "Live Weather"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2cc3f964-ee6d-4ff3-9580-c3b0b3e250ce",
+              "leftValue": "={{\n  Number.isFinite($json.current?.wind_kph) &&\n  Number.isFinite($json.current?.gust_kph) &&\n  Number.isFinite($json.current?.precip_mm) &&\n  Number.isFinite($json.current?.vis_km) &&\n  Number.isFinite($json.current?.last_updated_epoch) &&\n  $json.current.wind_kph <= 20 &&\n  $json.current.gust_kph <= 25 &&\n  $json.current.precip_mm === 0 &&\n  $json.current.vis_km >= 5 &&\n  [1000, 1003, 1006, 1009].includes(\n    $json.current.condition?.code\n  ) &&\n  Date.now() / 1000 -\n    $json.current.last_updated_epoch <= 1800 &&\n  Date.now() / 1000 >=\n    $json.current.last_updated_epoch\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        112,
+        144
+      ],
+      "id": "e6f7ef95-477f-4a92-a4a0-b1b9f15ff5f1",
+      "name": "Weather Safety Check"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({\n  status: \"Delivery Postponed\",\n  location: $json.location?.name,\n  weather: $json.current?.condition?.text,\n  temperature: $json.current?.temp_c,\n  wind_speed_kmh: $json.current?.wind_kph,\n  wind_gust_kmh: $json.current?.gust_kph,\n  rainfall_mm: $json.current?.precip_mm,\n  visibility_km: $json.current?.vis_km,\n  last_updated: $json.current?.last_updated,\n  data_age_minutes: Math.round(\n    (Date.now() / 1000 -\n    $json.current?.last_updated_epoch) / 60\n  ),\n  drone_dispatch: false,\n  rejection_reasons: [\n    ...(!Number.isFinite($json.current?.wind_kph)\n      || $json.current.wind_kph > 20\n      ? [\"High or unknown wind speed\"] : []),\n\n    ...(!Number.isFinite($json.current?.gust_kph)\n      || $json.current.gust_kph > 25\n      ? [\"High or unknown wind gust\"] : []),\n\n    ...($json.current?.precip_mm !== 0\n      ? [\"Rainfall or missing rainfall data\"] : []),\n\n    ...(!Number.isFinite($json.current?.vis_km)\n      || $json.current.vis_km < 5\n      ? [\"Low or unknown visibility\"] : []),\n\n    ...(![1000, 1003, 1006, 1009].includes(\n      $json.current?.condition?.code)\n      ? [\"Unsuitable weather condition\"] : []),\n\n    ...(!Number.isFinite($json.current?.last_updated_epoch)\n      || Date.now() / 1000 -\n      $json.current.last_updated_epoch > 1800\n      || Date.now() / 1000 <\n      $json.current.last_updated_epoch\n      ? [\"Weather data is outdated or invalid\"] : [])\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        288,
+        336
+      ],
+      "id": "1fa7a181-09e4-4848-8a77-99b6841272d1",
+      "name": "Weather Rejection"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Location Guardrail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drone and Weather Data": {
+      "main": [
+        [
+          {
+            "node": "ReAct Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ReAct Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "ReAct Planner",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "ReAct Planner",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Safety Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "Human Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reflectiion Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "High Risk Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Location Guardrail": {
+      "main": [
+        [
+          {
+            "node": "Live Weather",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReAct Planner": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Critic": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Check": {
+      "main": [
+        [
+          {
+            "node": "High Risk Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reflectiion Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reflectiion Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Risk Check": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delivery Authorised",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Delivery Authorised",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deleviery Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Weather": {
+      "main": [
+        [
+          {
+            "node": "Weather Safety Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather Safety Check": {
+      "main": [
+        [
+          {
+            "node": "Drone and Weather Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Weather Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
