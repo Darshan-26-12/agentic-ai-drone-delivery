@@ -1,7 +1,7 @@
 # Medicine Delivery by Drone using Agentic AI
 An intelligent medicine delivery planning system built using n8n and Google Gemini. The system evaluates delivery requests, monitors live weather conditions, selects suitable drones, validates delivery plans and obtains human approval for high-risk deliveries.
 
-Project Objective
+**Project Objective**
 To demonstrate how Agentic AI can automate medicine delivery planning while considering environmental conditions, drone availability and operational safety.
 Key Features
 - Automated medicine delivery request ingestion
@@ -15,7 +15,7 @@ Key Features
 - Short-term memory
 - Human-in-the-loop approval through Telegram
 
-Technologies Used
+**Technologies Used**
 - n8n
 - Google Gemini
 - WeatherAPI
@@ -25,7 +25,7 @@ Technologies Used
 - Hoppscotch
 - Webhooks
 
-Agentic AI Architecture
+**Agentic AI Architecture**
 Component                     	Responsibility
 Webhook	                 Receives medicine delivery requests
 Location Guardrail	     Validates delivery locations
@@ -37,7 +37,7 @@ Reflection Agent	       Corrects rejected plans
 Simple Memory	           Maintains previous interaction context
 Human Approval	         Requests approval for high-risk deliveries
 
-Weather Safety Rules
+**Weather Safety Rules**
 The prototype evaluates the following conditions:
 - Wind speed: Maximum 20 km/h
 - Wind gust: Maximum 25 km/h
@@ -47,14 +47,14 @@ The prototype evaluates the following conditions:
 - Weather condition: Clear, sunny or permitted cloudy conditions
 If any condition fails, the delivery is postponed.
 
-Workflow
+**Workflow**
 Webhook → Location Guardrail → Live Weather → Weather Safety Check → Drone Selection → Safety Critic → Reflection (if required) → Human Approval (if required) → Final Delivery Decision
 
-Demonstration Locations
+**Demonstration Locations**
 - Village A: Tiruchirappalli
 - Village B: Thanjavur
 
-Observed Test Result
+**Observed Test Result**
 The system successfully retrieved live weather information for Tiruchirappalli.
 - Temperature: 30.9°C
 - Wind speed: 13 km/h
@@ -63,7 +63,7 @@ The system successfully retrieved live weather information for Tiruchirappalli.
 - Final decision: Delivery Postponed
 The weather guardrail prevented further delivery planning because the reported weather condition was unsuitable.
 
-Installation and Setup
+**Installation and Setup**
 1. Download the DroneDelivery_GitHub.json file.
 2. Import the workflow into n8n.
 3. Configure Google Gemini credentials.
@@ -73,7 +73,7 @@ Installation and Setup
 7. Send a POST request using Hoppscotch.
 8. Review the final delivery decision.
 
-Future Enhancements
+**Future Enhancements**
 - Real-time GPS tracking
 - Integration with physical drones
 - Route optimization
@@ -82,13 +82,13 @@ Future Enhancements
 - Emergency medicine prioritization
 - Automated alternative delivery planning
 
-Disclaimer
+**Disclaimer**
 This project is an educational simulation. Drone specifications and weather safety thresholds are demonstration values. The workflow does not control or dispatch physical drones.
 
-Developer
+**Developer**
 Darshan R
 Computer Science and Business Systems
 Saranathan College of Engineering
 
-Project Purpose
+**Project Purpose**
 Developed to demonstrate practical applications of Agentic AI, workflow automation, real-time API integration and human-in-the-loop decision-making.
